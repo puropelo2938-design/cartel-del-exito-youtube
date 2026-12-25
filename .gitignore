@@ -1,0 +1,19 @@
+# Secretos y credenciales locales
+.env
+client_secret*.json
+token*.json
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Videos temporales
+tmp_videos/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.m4v

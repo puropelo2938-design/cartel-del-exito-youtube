@@ -1,0 +1,56 @@
+name: Drive a YouTube - El Cartel del Exito
+
+on:
+  schedule:
+    # Se ejecuta automaticamente cada 15 minutos
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Modo prueba (no sube ni mueve archivos)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: drive-to-youtube
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Revisar Drive y subir videos nuevos a YouTube
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          DRIVE_PENDING_FOLDER_ID: ${{ secrets.DRIVE_PENDING_FOLDER_ID }}
+          DRIVE_PUBLISHED_FOLDER_ID: ${{ secrets.DRIVE_PUBLISHED_FOLDER_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CHANNEL_NAME: "El Cartel del Éxito"
+          DEFAULT_PRIVACY_STATUS: "private"
+          DEFAULT_CATEGORY_ID: "22"
+          MAX_VIDEOS_PER_RUN: "3"
+          GEMINI_MODEL: "gemini-2.5-flash"
+          GEMINI_ANALYZE_VIDEO: "true"
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python scripts/drive_to_youtube.py --dry-run
+          else
+            python scripts/drive_to_youtube.py
+          fi
