@@ -2,8 +2,8 @@ name: Drive a YouTube - El Cartel del Exito
 
 on:
   schedule:
-    # Se ejecuta automaticamente cada 15 minutos
-    - cron: '*/15 * * * *'
+    # Se ejecuta automaticamente cada 5 minutos
+    - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -44,7 +44,7 @@ jobs:
           DRIVE_PUBLISHED_FOLDER_ID: ${{ secrets.DRIVE_PUBLISHED_FOLDER_ID }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CHANNEL_NAME: "El Cartel del Éxito"
-          DEFAULT_PRIVACY_STATUS: "private"
+          DEFAULT_PRIVACY_STATUS: "public"
           DEFAULT_CATEGORY_ID: "22"
           MAX_VIDEOS_PER_RUN: "3"
           GEMINI_MODEL: "gemini-2.5-flash"
