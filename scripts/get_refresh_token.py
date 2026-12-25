@@ -21,10 +21,14 @@ from pathlib import Path
 
 from google_auth_oauthlib.flow import InstalledAppFlow
 
-SCOPES = [
+DRIVE_SCOPES = [
     "https://www.googleapis.com/auth/drive",
-    "https://www.googleapis.com/auth/youtube.upload",
 ]
+YOUTUBE_SCOPES = [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.readonly",
+]
+SCOPES = DRIVE_SCOPES + YOUTUBE_SCOPES
 
 
 def find_client_secret() -> Path:
@@ -45,6 +49,10 @@ def find_client_secret() -> Path:
 
 
 def main() -> None:
+    youtube_only = "--youtube-only" in sys.argv
+    args = [a for a in sys.argv[1:] if a != "--youtube-only"]
+    sys.argv = [sys.argv[0]] + args
+
     secret_path = find_client_secret()
     with secret_path.open("r", encoding="utf-8") as f:
         raw = json.load(f)
@@ -53,11 +61,14 @@ def main() -> None:
     client_id = creds_section.get("client_id", "")
     client_secret = creds_section.get("client_secret", "")
 
-    flow = InstalledAppFlow.from_client_secrets_file(str(secret_path), SCOPES)
+    selected_scopes = YOUTUBE_SCOPES if youtube_only else SCOPES
+    label = "YOUTUBE_REFRESH_TOKEN" if youtube_only else "GOOGLE_REFRESH_TOKEN"
+
+    flow = InstalledAppFlow.from_client_secrets_file(str(secret_path), selected_scopes)
     creds = flow.run_local_server(
         port=0,
         access_type="offline",
-        prompt="consent",
+        prompt="consent select_account",
     )
 
     if not creds.refresh_token:
@@ -68,10 +79,26 @@ def main() -> None:
         )
         sys.exit(1)
 
+    try:
+        from googleapiclient.discovery import build
+
+        yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
+        ch_resp = yt.channels().list(part="snippet", mine=True).execute()
+        items = ch_resp.get("items", [])
+        if items:
+            print("\n=== CANAL DE YOUTUBE CONECTADO ===")
+            for ch in items:
+                print(f"Nombre: {ch['snippet'].get('title')} | ID: {ch['id']}")
+            print("==================================\n")
+        else:
+            print("\nADVERTENCIA: No se encontro ningun canal de YouTube en esta cuenta.\n")
+    except Exception as exc:
+        print(f"\n(No se pudo verificar el nombre del canal: {exc})\n")
+
     print("\n=== COPIA ESTOS VALORES EN GITHUB -> SETTINGS -> SECRETS -> ACTIONS ===\n")
     print(f"GOOGLE_CLIENT_ID={client_id}")
     print(f"GOOGLE_CLIENT_SECRET={client_secret}")
-    print(f"GOOGLE_REFRESH_TOKEN={creds.refresh_token}")
+    print(f"{label}={creds.refresh_token}")
     print("\n=====================================================================\n")
 
 

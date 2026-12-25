@@ -57,14 +57,14 @@ def require_env(name: str) -> str:
     return value
 
 
-def build_credentials() -> Credentials:
+def build_credentials(refresh_token: str | None = None, scopes: list[str] | None = None) -> Credentials:
     creds = Credentials(
         token=None,
-        refresh_token=require_env("GOOGLE_REFRESH_TOKEN"),
+        refresh_token=refresh_token or require_env("GOOGLE_REFRESH_TOKEN"),
         token_uri="https://oauth2.googleapis.com/token",
         client_id=require_env("GOOGLE_CLIENT_ID"),
         client_secret=require_env("GOOGLE_CLIENT_SECRET"),
-        scopes=SCOPES,
+        scopes=scopes or SCOPES,
     )
     creds.refresh(Request())
     return creds
@@ -389,9 +389,17 @@ def main() -> int:
     max_videos = int(os.getenv("MAX_VIDEOS_PER_RUN", "3") or "3")
 
     print(f"Conectando con Google Drive y YouTube ({channel_name})...")
-    creds = build_credentials()
-    drive_service = build("drive", "v3", credentials=creds, cache_discovery=False)
-    youtube_service = build("youtube", "v3", credentials=creds, cache_discovery=False)
+    drive_creds = build_credentials(
+        refresh_token=require_env("GOOGLE_REFRESH_TOKEN"),
+        scopes=["https://www.googleapis.com/auth/drive"],
+    )
+    yt_token = os.getenv("YOUTUBE_REFRESH_TOKEN", "").strip() or require_env("GOOGLE_REFRESH_TOKEN")
+    yt_creds = build_credentials(
+        refresh_token=yt_token,
+        scopes=["https://www.googleapis.com/auth/youtube.upload"],
+    )
+    drive_service = build("drive", "v3", credentials=drive_creds, cache_discovery=False)
+    youtube_service = build("youtube", "v3", credentials=yt_creds, cache_discovery=False)
 
     all_files = list_folder_files(drive_service, pending_folder_id)
     json_by_stem: dict[str, dict[str, Any]] = {}
